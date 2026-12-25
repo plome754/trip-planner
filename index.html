@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16324A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>旅程表</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header id="top"></header>
+<nav id="nav" aria-label="主要功能"></nav>
+<main id="view"></main>
+<dialog id="sheet" closedby="none"></dialog>
+<dialog id="ask" closedby="none" aria-label="內容還沒儲存"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="js/data.js"></script>
+<script src="js/phrases.js"></script>
+<script src="js/core.js"></script>
+<script src="js/services.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+<script src="js/tickets.js"></script>
+<script src="js/google.js"></script>
+<script src="js/transit.js"></script>
+<script src="js/extra.js"></script>
+</body>
+</html>

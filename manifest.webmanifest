@@ -1,0 +1,9 @@
+{
+  "name": "旅程表",
+  "short_name": "旅程表",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#EDF1F4",
+  "theme_color": "#16324A",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }, { "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}
