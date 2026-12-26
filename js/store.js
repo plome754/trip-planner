@@ -29,11 +29,16 @@ if (baseStr) {
 }
 const lastRev = d => (d.log || [])[(d.log || []).length - 1];
 
+// 空間不足時，先丟掉可以重新查的路線、班次和天氣，再存一次行程
+function putDb(s) {
+  try { localStorage.setItem(DB_KEY, s); return true; } catch { /* 清出空間再試 */ }
+  try { for (const k of ['tp-routes', 'tp-transit', 'tp-wx']) localStorage.removeItem(k); localStorage.setItem(DB_KEY, s); return true; } catch { return false; }
+}
 function save() {
   const { log, seq } = db;
   db.log = [...(log || []), uid()].slice(-LOG_MAX); db.seq = (seq || 0) + 1;
   const s = JSON.stringify(db);
-  try { localStorage.setItem(DB_KEY, s); } catch { db.log = log; db.seq = seq; return false; }
+  if (!putDb(s)) { db.log = log; db.seq = seq; return false; }
   baseStr = s;
   return true;
 }

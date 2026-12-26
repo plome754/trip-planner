@@ -58,7 +58,7 @@ async function fetchRoutes(legs, routes, onDone) {
       const j = await getJSON(`https://routing.openstreetmap.de/${srv}/route/v1/${prof}/${l.from.lon},${l.from.lat};${l.to.lon},${l.to.lat}?overview=simplified&geometries=geojson`);
       const r = j.routes[0];
       routes[l.key] = { km: r.distance / 1000, min: Math.max(1, Math.round(r.duration / 60)), line: r.geometry.coordinates.map(([x, y]) => [y, x]) };
-    } catch { failedLegs.add(l.key); }
+    } catch { failedLegs.add(l.key); setTimeout(() => failedLegs.delete(l.key), 3e5); }   // 5 分鐘後可以再試
   }
   const keys = Object.keys(routes);
   keys.slice(0, Math.max(0, keys.length - 250)).forEach(k => delete routes[k]);

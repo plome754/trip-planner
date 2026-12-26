@@ -269,6 +269,7 @@ ACT.goTab = el => { closeSheet(); ACT.tab(el); };
 addEventListener('online', () => { rateFail = false; failedLegs.clear(); Object.keys(wxFail).forEach(k => delete wxFail[k]); softRender(); });
 addEventListener('offline', softRender);
 if ('serviceWorker' in navigator) {
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => toast('App 有新版本，重新整理或重新開啟後生效'));
   navigator.serviceWorker.register('sw.js').catch(() => {});
   navigator.serviceWorker.ready.then(() => { offlineReady = true; });
 }

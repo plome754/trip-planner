@@ -21,10 +21,13 @@ function dur(min) {
   if (min < 60) return min + ' 分';
   return Math.floor(min / 60) + ' 小時' + (min % 60 ? ' ' + (min % 60) + ' 分' : '');
 }
+// 建立時間格式很花時間，同一個時區重複使用。時區不認得時會丟出錯誤
+const fmtMemo = {};
+const fmtIn = (tz, o) => fmtMemo[tz + JSON.stringify(o)] ||= new Intl.DateTimeFormat('sv-SE', { ...(tz ? { timeZone: tz } : {}), ...o });
 function nowIn(tz) {
+  const o = { dateStyle: 'short', timeStyle: 'short' };
   let s;
-  try { s = new Intl.DateTimeFormat('sv-SE', { timeZone: tz, dateStyle: 'short', timeStyle: 'short' }).format(new Date()); }
-  catch { s = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeStyle: 'short' }).format(new Date()); }
+  try { s = fmtIn(tz, o).format(new Date()); } catch { s = fmtIn('', o).format(new Date()); }
   const [date, time] = s.split(' ');
   return { date, time, min: toMin(time) };
 }
@@ -54,11 +57,23 @@ function estimate(a, b, mode) {
 }
 const pickMode = (a, b, wanted) => wanted && wanted !== 'auto' ? wanted : (kmBetween(a, b) * 1.3 <= 1.5 ? 'walk' : 'transit');
 const legKey = (a, b, mode) => [mode, a.lat.toFixed(5), a.lon.toFixed(5), b.lat.toFixed(5), b.lon.toFixed(5)].join('|');
+// 同樣兩點之間的距離、編號和估算時間只算一次，自動排程會重複問上萬次。位置或交通工具改了就重算
+const legMemo = new WeakMap();
+function legBase(a, b, wanted) {
+  let near = legMemo.get(a);
+  if (!near) legMemo.set(a, near = new WeakMap());
+  const old = near.get(b);
+  if (old && old.wanted === wanted && old.at[0] === a.lat && old.at[1] === a.lon && old.at[2] === b.lat && old.at[3] === b.lon) return old;
+  const mode = pickMode(a, b, wanted), id = legKey(a, b, mode), road = ROAD_OF[mode];
+  const r = { wanted, at: [a.lat, a.lon, b.lat, b.lon], mode, id, road, key: road ? legKey(a, b, road) : id, est: estimate(a, b, mode) };
+  near.set(b, r);
+  return r;
+}
 // known：使用者自己填的實際時間 { 路段: { min, cost } }，起點或終點換了就不適用
 function makeLeg(a, b, wanted, routes, known) {
   if (!hasLoc(a) || !hasLoc(b)) return null;
-  const mode = pickMode(a, b, wanted), id = legKey(a, b, mode), road = ROAD_OF[mode], key = road ? legKey(a, b, road) : id, hit = routes && routes[key], mine = known && known[id];
-  const e = hit ? { km: hit.km, min: hit.min + (mode === 'taxi' ? 5 : 0) } : estimate(a, b, mode);
+  const { mode, id, road, key, est } = legBase(a, b, wanted), hit = routes && routes[key], mine = known && known[id];
+  const e = hit ? { km: hit.km, min: hit.min + (mode === 'taxi' ? 5 : 0) } : { ...est };
   if (mine && mine.min) e.min = mine.min;
   return { mode, key, road, known: !!(mine && mine.min), cost: mine ? mine.cost : undefined, from: { lat: a.lat, lon: a.lon }, to: { lat: b.lat, lon: b.lon }, km: e.km, min: e.min, real: !!hit, line: hit && hit.line, tr: hit && hit.tr };
 }
@@ -227,8 +242,8 @@ const slotGap = (p, min) => { const s = SLOTS[p.slot]; return !s ? 0 : min < s[1
 const isLocked = (t, day) => !!(t.locked || {})[day];
 const wantOf = p => WANTS[p.want] ? p.want : 'want';
 
-const costOf = (t, day, order) => {
-  const s = schedule(t, day, null, order);
+const costOf = (t, day, order) => costFrom(t, day, schedule(t, day, null, order));
+const costFrom = (t, day, s) => {   // s：已經算好的時間表
   const slot = s.rows.reduce((a, r) => a + Math.min(180, slotGap(r.stop, r.begin)), 0);
   const food = mealsOn(t, day) ? s.rows.reduce((a, r) => a + (isFood(t, r.stop) && !r.stop.fixed ? Math.min(180, ...MEALS.map(m => mealGap(r, m))) : 0), 0) : 0;   // 餐廳盡量排在用餐時間
   return s.travel + 90 * s.missed.length + 0.4 * (slot + food) + 0.2 * s.gapSum + 20 * s.lateSum + 3 * Math.max(0, s.end - s.limit);
@@ -309,12 +324,12 @@ function areaGroups(items, days) {
 }
 // 在某一天的既有順序中，找出插入 p 最順的位置。strict：不能排太晚、不能害預約遲到
 function bestSpot(t, day, cur, p, strict = true) {
-  const base = costOf(t, day, cur), { lateSum: was, missed: gone } = schedule(t, day, null, cur);
+  const now = schedule(t, day, null, cur), base = costFrom(t, day, now), { lateSum: was, missed: gone } = now;
   let best = null;
   for (let i = 0; i <= cur.length; i++) {
-    const o = [...cur.slice(0, i), p, ...cur.slice(i)];
-    if (strict) { const s = schedule(t, day, null, o); if (s.end > s.limit || s.lateSum > was || (!p.fixed && s.missed.length > gone.length)) continue; }
-    const c = costOf(t, day, o) - base;
+    const o = [...cur.slice(0, i), p, ...cur.slice(i)], s = schedule(t, day, null, o);
+    if (strict && (s.end > s.limit || s.lateSum > was || (!p.fixed && s.missed.length > gone.length))) continue;
+    const c = costFrom(t, day, s) - base;
     if (!best || c < best.c) best = { c, o };
   }
   return best;

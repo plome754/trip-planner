@@ -11,10 +11,10 @@ const trState = { busy: false, last: 0, until: 0, fails: 0, msg: '', extra: [] }
 /* ---------- 當地時間換算 ---------- */
 function zoned(date, min, tz) {
   const want = Date.parse(date + 'T00:00:00Z') + min * 6e4;
-  const off = ms => { try { return Date.parse(new Intl.DateTimeFormat('sv-SE', { timeZone: tz, dateStyle: 'short', timeStyle: 'medium' }).format(ms).replace(' ', 'T') + 'Z') - Math.floor(ms / 1000) * 1000; } catch { return 0; } };
+  const off = ms => { try { return Date.parse(fmtIn(tz, { dateStyle: 'short', timeStyle: 'medium' }).format(ms).replace(' ', 'T') + 'Z') - Math.floor(ms / 1000) * 1000; } catch { return 0; } };
   return want - off(want - off(want));
 }
-const clockAt = (ms, tz) => { try { return new Intl.DateTimeFormat('sv-SE', { timeZone: tz, timeStyle: 'short' }).format(ms); } catch { return new Date(ms).toISOString().slice(11, 16); } };
+const clockAt = (ms, tz) => { try { return fmtIn(tz, { timeStyle: 'short' }).format(ms); } catch { return new Date(ms).toISOString().slice(11, 16); } };
 const legTz = (t, a) => inTaiwan(a) ? 'Asia/Taipei' : t.tz;
 
 /* ---------- 整理查到的結果 ---------- */

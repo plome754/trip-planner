@@ -90,7 +90,7 @@ let rateFail = false, rateBusy = false;
 function ensureRates() {
   if (rateBusy || rateFail || (db.rates && Date.now() - db.rates.fetched < 12 * 36e5)) return;
   rateBusy = true;
-  fetchRates().then(r => { quiet(() => { db.rates = r; }); }).catch(() => { rateFail = true; }).finally(() => { rateBusy = false; softRender(); });
+  fetchRates().then(r => { quiet(() => { db.rates = r; }); }).catch(() => { rateFail = true; setTimeout(() => { rateFail = false; }, 6e5); }).finally(() => { rateBusy = false; softRender(); });
 }
 const twdPer = cur => cur === 'TWD' ? 1 : db.manual[cur] || (db.rates && db.rates.rates[cur] ? 1 / db.rates.rates[cur] : null);
 const rateText = r => r >= 1 ? r.toFixed(2) : r.toPrecision(3);
